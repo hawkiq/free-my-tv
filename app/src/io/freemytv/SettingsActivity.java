@@ -550,7 +550,8 @@ public class SettingsActivity extends Activity {
             version.setTextAlign(Paint.Align.CENTER);
             rowLabel = Ui.text(Ui.medium, 30 * k, 0xF2FFFFFF);
             rowValue = Ui.text(Ui.regular, 28 * k, 0x8CFFFFFF);
-            rowValue.setTextAlign(Paint.Align.RIGHT);
+            rowLabel.setTextAlign(rowsRtl() ? Paint.Align.RIGHT : Paint.Align.LEFT);
+            rowValue.setTextAlign(rowsRtl() ? Paint.Align.LEFT : Paint.Align.RIGHT);
             rowValueFit = new TextPaint(rowValue);
             rowSub = Ui.text(Ui.regular, 23 * k, 0x8CFFFFFF);
             header = Ui.text(Ui.semibold, 21 * k, 0x73FFFFFF);
@@ -574,6 +575,19 @@ public class SettingsActivity extends Activity {
             qrPaint.setFilterBitmap(false);
             qrSlot = new Paint(Paint.ANTI_ALIAS_FLAG);
             qrSlot.setColor(0x14FFFFFF);
+        }
+
+        /** Canvas rows need explicit mirroring; View layout direction does not mirror Canvas. */
+        private boolean rowsRtl() { return Ui.isRtl(); }
+        private float rowLabelX() { return rowsRtl() ? rowRect.right - 30 * k : rowRect.left + 30 * k; }
+        private float rowValueX() { return rowsRtl() ? rowRect.left + 30 * k : rowRect.right - 30 * k; }
+        private void drawRowLabel(Canvas c, String text, float baseline, Paint paint) {
+            paint.setTextAlign(rowsRtl() ? Paint.Align.RIGHT : Paint.Align.LEFT);
+            c.drawText(text, rowLabelX(), baseline, paint);
+        }
+        private void drawRowValue(Canvas c, String text, float baseline, Paint paint) {
+            paint.setTextAlign(rowsRtl() ? Paint.Align.LEFT : Paint.Align.RIGHT);
+            c.drawText(text, rowValueX(), baseline, paint);
         }
 
         private boolean busy() {
@@ -727,11 +741,11 @@ public class SettingsActivity extends Activity {
                 int ink = off ? blend(0x73FFFFFF, 0x731C1C1E, f) : blend(0xF2FFFFFF, INK, f);
                 rowLabel.setColor(ink);
                 float base = rowRect.centerY() + Ui.halfCap(rowLabel);
-                c.drawText(labels[i], rowRect.left + 30 * k, base, rowLabel);
-                float right = rowRect.right - 30 * k;
+                drawRowLabel(c, labels[i], base, rowLabel);
+                float right = rowValueX();
                 if (off) {
                     rowValue.setColor(blend(0x59FFFFFF, 0x591C1C1E, f));
-                    c.drawText(Ui.tr("Unavailable"), right, base, rowValue);
+                    drawRowValue(c, Ui.tr("Unavailable"), base, rowValue);
                 } else if (i >= 2) {
                     float cw = Symbols.width(getContext(), "chevron_right", 22 * k);
                     Symbols.draw(getContext(), c, "chevron_right", right - cw / 2, rowRect.centerY(), 22 * k,
@@ -742,13 +756,14 @@ public class SettingsActivity extends Activity {
                     rowValue.setColor(blend(0xB3FFFFFF, 0xB31C1C1E, f));
                     String shown = TextUtils.ellipsize(text, new TextPaint(rowValue), 470 * k, TextUtils.TruncateAt.END)
                             .toString();
-                    c.drawText(shown, right, base, rowValue);
-                    float sx = right - rowValue.measureText(shown) - 26 * k;
+                    drawRowValue(c, shown, base, rowValue);
+                    float sx = rowsRtl() ? right + rowValue.measureText(shown) + 26 * k
+                            : right - rowValue.measureText(shown) - 26 * k;
                     spinner.setColor(blend(0xFFFFFFFF, INK, f));
                     Ui.spinner(c, sx, rowRect.centerY(), 12 * k, seconds * 1.3f, spinner);
                 } else {
                     rowValue.setColor(blend(0x8CFFFFFF, 0x8C1C1C1E, f));
-                    c.drawText(values[i], right, base, rowValue);
+                    drawRowValue(c, values[i], base, rowValue);
                 }
             }
 
@@ -902,12 +917,13 @@ public class SettingsActivity extends Activity {
                 float f = drawRowBackground(c, i);
                 rowLabel.setColor(blend(0xF2FFFFFF, INK, f));
                 rowSub.setColor(blend(0x8CFFFFFF, 0x991C1C1E, f));
-                c.drawText(options[i][0], rowRect.left + 30 * k, rowRect.top + 44 * k, rowLabel);
-                c.drawText(options[i][1], rowRect.left + 30 * k, rowRect.top + 80 * k, rowSub);
+                drawRowLabel(c, options[i][0], rowRect.top + 44 * k, rowLabel);
+                drawRowLabel(c, options[i][1], rowRect.top + 80 * k, rowSub);
                 if (i == current) {
                     float cw = Symbols.width(getContext(), "check", 26 * k);
-                    Symbols.draw(getContext(), c, "check", rowRect.right - 30 * k - cw / 2, rowRect.centerY(), 26 * k,
-                            blend(0xFFFFFFFF, INK, f));
+                    Symbols.draw(getContext(), c, "check",
+                            rowsRtl() ? rowRect.left + 30 * k + cw / 2 : rowRect.right - 30 * k - cw / 2,
+                            rowRect.centerY(), 26 * k, blend(0xFFFFFFFF, INK, f));
                 }
             }
             Paint hint = Ui.text(Ui.regular, 23 * k, 0x8CFFFFFF);
@@ -2560,10 +2576,10 @@ public class SettingsActivity extends Activity {
                 rowValue.setColor(blend(0xB3FFFFFF, 0xB31C1C1E, f));
                 float base = rowRect.centerY() + Ui.halfCap(rowLabel);
                 String label = hiddenRow ? hiddenLabel() : watchApps.get(at)[1];
-                c.drawText(TextUtils.ellipsize(label, new TextPaint(rowLabel), 560 * k, TextUtils.TruncateAt.END)
-                        .toString(), rowRect.left + 30 * k, base, rowLabel);
+                drawRowLabel(c, TextUtils.ellipsize(label, new TextPaint(rowLabel), 560 * k,
+                        TextUtils.TruncateAt.END).toString(), base, rowLabel);
                 if (!hiddenRow)
-                    c.drawText(onOff(on), rowRect.right - 30 * k, base, rowValue);
+                    drawRowValue(c, onOff(on), base, rowValue);
             }
             float hy = (LIST_TOP + 20 + rows * (LIST_ROW_H + LIST_ROW_GAP) + 36) * k;
             c.drawText(Ui.tr("OK turns an app on or off in Continue Watching."), LIST_X * k + 30 * k, hy, hint);
@@ -2741,8 +2757,8 @@ public class SettingsActivity extends Activity {
                     rowLabel.setColor(blend(0xF2FFFFFF, INK, f));
                     rowValue.setColor(blend(0xB3FFFFFF, 0xB31C1C1E, f));
                     float base = rowRect.centerY() + Ui.halfCap(rowLabel);
-                    c.drawText(app[1], rowRect.left + 30 * k, base, rowLabel);
-                    c.drawText(shelfOrderValue(), rowRect.right - 30 * k, base, rowValue);
+                    drawRowLabel(c, app[1], base, rowLabel);
+                    drawRowValue(c, shelfOrderValue(), base, rowValue);
                     continue;
                 }
                 boolean off = unavailable(i) != null;
@@ -2753,18 +2769,20 @@ public class SettingsActivity extends Activity {
                 rowValue.setColor(off ? blend(0x59FFFFFF, 0x591C1C1E, f)
                         : locked && place >= 0 ? blend(0x4DFFFFFF, 0x4D1C1C1E, f) : blend(0xB3FFFFFF, 0xB31C1C1E, f));
                 float base = rowRect.centerY() + Ui.halfCap(rowLabel);
-                c.drawText(TextUtils.ellipsize(app[1], new TextPaint(rowLabel), 520 * k, TextUtils.TruncateAt.END)
-                        .toString(), rowRect.left + 30 * k, base, rowLabel);
-                float right = rowRect.right - 30 * k;
+                drawRowLabel(c, TextUtils.ellipsize(app[1], new TextPaint(rowLabel), 520 * k,
+                        TextUtils.TruncateAt.END).toString(), base, rowLabel);
+                float right = rowValueX();
                 if (place >= 0 && !off) {
                     // On the shelf: a check, as in the pickers, after its place.
                     float cw = Symbols.width(getContext(), "check", 26 * k);
-                    Symbols.draw(getContext(), c, "check", right - cw / 2, rowRect.centerY(), 26 * k,
+                    Symbols.draw(getContext(), c, "check",
+                            rowsRtl() ? right + cw / 2 : right - cw / 2, rowRect.centerY(), 26 * k,
                             blend(0xFFFFFFFF, INK, f));
-                    right -= cw + 16 * k;
+                    right += rowsRtl() ? cw + 16 * k : -(cw + 16 * k);
                 }
-                c.drawText(off ? Ui.tr("Unavailable") : place >= 0 ? "#" + (place + 1) : Ui.tr("shelf|Off"), right,
-                        base, rowValue);
+                rowValue.setTextAlign(rowsRtl() ? Paint.Align.LEFT : Paint.Align.RIGHT);
+                c.drawText(off ? Ui.tr("Unavailable") : place >= 0 ? "#" + (place + 1) : Ui.tr("shelf|Off"),
+                        right, base, rowValue);
             }
             Paint hint = Ui.text(Ui.regular, 23 * k, 0x8CFFFFFF);
             float hy = (LIST_TOP + 20 + rows * (LIST_ROW_H + LIST_ROW_GAP) + 36) * k;
@@ -2838,17 +2856,17 @@ public class SettingsActivity extends Activity {
                 boolean off = unavailable(i) != null;
                 rowLabel.setColor(off ? blend(0x73FFFFFF, 0x731C1C1E, f) : blend(0xF2FFFFFF, INK, f));
                 // A long name (an Immich album) stops short of the check mark.
-                c.drawText(TextUtils.ellipsize(pickLabels.get(at), new TextPaint(rowLabel), rowRect.width() - 130 * k,
-                        TextUtils.TruncateAt.END).toString(), rowRect.left + 30 * k,
+                drawRowLabel(c, TextUtils.ellipsize(pickLabels.get(at), new TextPaint(rowLabel),
+                        rowRect.width() - 130 * k, TextUtils.TruncateAt.END).toString(),
                         rowRect.centerY() + Ui.halfCap(rowLabel), rowLabel);
                 if (off) {
                     rowValue.setColor(blend(0x59FFFFFF, 0x591C1C1E, f));
-                    c.drawText(Ui.tr("Unavailable"), rowRect.right - 30 * k, rowRect.centerY() + Ui.halfCap(rowLabel),
-                            rowValue);
+                    drawRowValue(c, Ui.tr("Unavailable"), rowRect.centerY() + Ui.halfCap(rowLabel), rowValue);
                 } else if (at == pickCurrent) {
                     float cw = Symbols.width(getContext(), "check", 26 * k);
-                    Symbols.draw(getContext(), c, "check", rowRect.right - 30 * k - cw / 2, rowRect.centerY(), 26 * k,
-                            blend(0xFFFFFFFF, INK, f));
+                    Symbols.draw(getContext(), c, "check",
+                            rowsRtl() ? rowRect.left + 30 * k + cw / 2 : rowRect.right - 30 * k - cw / 2,
+                            rowRect.centerY(), 26 * k, blend(0xFFFFFFFF, INK, f));
                 }
             }
             Paint hint = Ui.text(Ui.regular, 23 * k, 0x8CFFFFFF);
@@ -2890,8 +2908,8 @@ public class SettingsActivity extends Activity {
                 rowValue.setColor(blend(0xB3FFFFFF, 0xB31C1C1E, f));
                 float base = rowRect.centerY() + Ui.halfCap(rowLabel);
                 String[] service = services.get(pickScroll + i); // the list scrolls past 9 services, like the pickers
-                c.drawText(service[1], rowRect.left + 30 * k, base, rowLabel);
-                c.drawText(onOff(!Prefs.serviceOff(service[0])), rowRect.right - 30 * k, base, rowValue);
+                drawRowLabel(c, service[1], base, rowLabel);
+                drawRowValue(c, onOff(!Prefs.serviceOff(service[0])), base, rowValue);
             }
             Paint hint = Ui.text(Ui.regular, 23 * k, 0x8CFFFFFF);
             float hy = (LIST_TOP + 20 + rows * (LIST_ROW_H + LIST_ROW_GAP) + 36) * k;
@@ -2926,19 +2944,22 @@ public class SettingsActivity extends Activity {
                 if (locked || watchOff)
                     rowLabel.setColor(blend(0x73FFFFFF, 0x731C1C1E, f));
                 float base = rowRect.centerY() + Ui.halfCap(rowLabel);
-                c.drawText(labels[from + i], rowRect.left + 30 * k, base, rowLabel);
-                float right = rowRect.right - 30 * k;
+                drawRowLabel(c, labels[from + i], base, rowLabel);
+                float right = rowValueX();
                 if (!keys && !locked && from + i == WATCH_ROW) {
                     float cw = Symbols.width(getContext(), "chevron_right", 22 * k);
-                    Symbols.draw(getContext(), c, "chevron_right", right - cw / 2, rowRect.centerY(), 22 * k,
+                    Symbols.draw(getContext(), c, "chevron_right",
+                            rowsRtl() ? right + cw / 2 : right - cw / 2, rowRect.centerY(), 22 * k,
                             blend(watchOff ? 0x33FFFFFF : 0x66FFFFFF, watchOff ? 0x331C1C1E : 0x991C1C1E, f));
-                    right -= cw + 16 * k;
+                    right += rowsRtl() ? cw + 16 * k : -(cw + 16 * k);
                 }
                 // A long value (an update that failed, a city) stops short of its label.
-                float room = right - rowRect.left - 70 * k - rowLabel.measureText(labels[from + i]);
-                c.drawText(
-                        TextUtils.ellipsize(values[from + i], rowValueFit, room, TextUtils.TruncateAt.END).toString(),
-                        right, base, rowValue);
+                float room = rowsRtl()
+                        ? rowRect.right - right - 70 * k - rowLabel.measureText(labels[from + i])
+                        : right - rowRect.left - 70 * k - rowLabel.measureText(labels[from + i]);
+                rowValue.setTextAlign(rowsRtl() ? Paint.Align.LEFT : Paint.Align.RIGHT);
+                c.drawText(TextUtils.ellipsize(values[from + i], rowValueFit, Math.max(0, room),
+                        TextUtils.TruncateAt.END).toString(), right, base, rowValue);
             }
             Paint hint = Ui.text(Ui.regular, 23 * k, 0x8CFFFFFF);
             float hy = (LIST_TOP + 20 + rows * pitch + 36) * k;
