@@ -541,6 +541,7 @@ public class SettingsActivity extends Activity {
             scene.setSize(w, h);
             Symbols.warm(getContext(), "sparkles", 150 * k);
             Symbols.warm(getContext(), "chevron_right", 22 * k);
+            Symbols.warm(getContext(), "chevron_left", 22 * k);
             Symbols.warm(getContext(), "check", 26 * k);
             title = Ui.text(Ui.displaySemibold, 50 * k, 0xFFFFFFFF);
             title.setTextAlign(Paint.Align.CENTER);
@@ -748,7 +749,8 @@ public class SettingsActivity extends Activity {
                     drawRowValue(c, Ui.tr("Unavailable"), base, rowValue);
                 } else if (i >= 2) {
                     float cw = Symbols.width(getContext(), "chevron_right", 22 * k);
-                    Symbols.draw(getContext(), c, "chevron_right", right - cw / 2, rowRect.centerY(), 22 * k,
+                    Symbols.draw(getContext(), c, rowsRtl() ? "chevron_left" : "chevron_right",
+                            rowsRtl() ? right + cw / 2 : right - cw / 2, rowRect.centerY(), 22 * k,
                             blend(0x66FFFFFF, 0x991C1C1E, f));
                 } else if (i == 0 && working) {
                     // Switching: the current step in place of the value, with the spinning arc.
@@ -2254,8 +2256,8 @@ public class SettingsActivity extends Activity {
                 rowRect.set(LIST_X * k, y, LIST_R * k, y + LIST_ROW_H * k);
                 float f = drawRowBackground(c, i);
                 rowLabel.setColor(blend(0xF2FFFFFF, INK, f));
-                c.drawText(keyLabel(keyRowIds[i]), rowRect.left + 30 * k, rowRect.centerY() + Ui.halfCap(rowLabel),
-                        rowLabel);
+                drawRowLabel(c, keyLabel(keyRowIds[i]),
+                        rowRect.centerY() + Ui.halfCap(rowLabel), rowLabel);
             }
             float top = (LIST_TOP + 20 + rows * pitch + 16) * k;
             if (keyPurpose != null) { // what the key is for, then how to get one
